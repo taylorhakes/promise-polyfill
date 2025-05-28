@@ -116,6 +116,16 @@ function any(arr) {
   });
 }
 
+function withResolvers() {
+  if (!this) throw new TypeError('Promise.withResolvers called on non-object');
+  const out = {};
+  out.promise = new this((resolve_, reject_) => {
+    out.resolve = resolve_;
+    out.reject = reject_;
+  });
+  return out;
+}
+
 // Store setTimeout reference so promise-polyfill will be unaffected by
 // other code modifying setTimeout (like sinon.useFakeTimers())
 var setTimeoutFunc = setTimeout;
@@ -322,6 +332,8 @@ Promise.all = function(arr) {
 Promise.any = any;
 
 Promise.allSettled = allSettled;
+
+Promise.withResolvers = withResolvers;
 
 Promise.resolve = function(value) {
   if (value && typeof value === 'object' && value.constructor === Promise) {

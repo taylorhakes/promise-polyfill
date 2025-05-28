@@ -1,6 +1,7 @@
 import promiseFinally from './finally';
 import allSettled from './allSettled';
 import any from './any';
+import withResolvers from './withResolvers';
 
 // Store setTimeout reference so promise-polyfill will be unaffected by
 // other code modifying setTimeout (like sinon.useFakeTimers())
@@ -208,6 +209,8 @@ Promise.all = function(arr) {
 Promise.any = any;
 
 Promise.allSettled = allSettled;
+
+Promise.withResolvers = withResolvers;
 
 Promise.resolve = function(value) {
   if (value && typeof value === 'object' && value.constructor === Promise) {

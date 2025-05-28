@@ -773,4 +773,63 @@ describe('Promise', function() {
       return assert(prom instanceof Promise);
     });
   });
+
+  describe('Promise.withResolvers', function() {
+    it('should return an object with { promise, resolve, reject }', function() {
+      const result = Promise.withResolvers();
+
+      assert.ok(
+        result.promise instanceof Promise,
+        'promise should be a Promise'
+      );
+      assert.strictEqual(
+        typeof result.resolve,
+        'function',
+        'resolve should be a function'
+      );
+      assert.strictEqual(
+        typeof result.reject,
+        'function',
+        'reject should be a function'
+      );
+    });
+
+    it('should resolve the promise when resolve is called', function() {
+      const { promise, resolve } = Promise.withResolvers();
+      const testValue = { data: 'success' };
+
+      resolve(testValue);
+
+      return promise.then(value => {
+        assert.deepStrictEqual(value, testValue);
+      });
+    });
+
+    it('should reject the promise when reject is called', function() {
+      const { promise, reject } = Promise.withResolvers();
+      const testError = new Error('failure');
+
+      reject(testError);
+
+      return promise.catch(error => {
+        assert.strictEqual(error, testError);
+      });
+    });
+
+    it('should resolve with undefined if no value provided', function() {
+      const { promise, resolve } = Promise.withResolvers();
+
+      resolve();
+
+      return promise.then(value => {
+        assert.strictEqual(value, undefined);
+      });
+    });
+
+    it('should throw TypeError if called without "new"', function() {
+      const unboundWithResolvers = Promise.withResolvers;
+
+      assert.throws(() => unboundWithResolvers(), TypeError);
+    });
+  });
 });
