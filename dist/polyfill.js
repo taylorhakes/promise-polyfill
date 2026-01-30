@@ -217,7 +217,7 @@ function finale(self) {
   if (self._state === 2 && self._deferreds.length === 0) {
     Promise._immediateFn(function() {
       if (!self._handled) {
-        Promise._unhandledRejectionFn(self._value);
+        Promise._unhandledRejectionFn(self._value, self);
       }
     });
   }
@@ -363,7 +363,8 @@ Promise._immediateFn =
     setTimeoutFunc(fn, 0);
   };
 
-Promise._unhandledRejectionFn = function _unhandledRejectionFn(err) {
+// eslint-disable-next-line no-unused-vars
+Promise._unhandledRejectionFn = function _unhandledRejectionFn(err, promise) {
   if (typeof console !== 'undefined' && console) {
     console.warn('Possible Unhandled Promise Rejection:', err); // eslint-disable-line no-console
   }
