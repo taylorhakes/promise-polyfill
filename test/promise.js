@@ -65,7 +65,7 @@ describe('Promise', function() {
       assert(done);
     });
   });
-  describe('Promise._onUnhandledRejection', function() {
+  describe('Promise._unhandledRejectionFn', function() {
     var stub, sandbox;
     beforeEach(function() {
       sandbox = sinon.sandbox.create();
@@ -153,6 +153,49 @@ describe('Promise', function() {
       Promise.reject('hello');
       setTimeout(function() {
         assert.equal(stub.args[0][1], 'hello');
+        done();
+      }, 50);
+    });
+  });
+  describe('Promise._unhandledRejectionFn custom handler', function() {
+    var stub, sandbox;
+    beforeEach(function() {
+      sandbox = sinon.sandbox.create();
+      stub = sandbox.stub(Promise, '_unhandledRejectionFn');
+    });
+    afterEach(function() {
+      sandbox.restore();
+    });
+    it('error single Promise', function(done) {
+      var err = new Error('err');
+      var promise = new Promise(function() {
+        throw err;
+      });
+      setTimeout(function() {
+        assert(stub.calledOnce);
+        assert(stub.calledWithExactly(err, promise));
+        done();
+      }, 50);
+    });
+    it('multi promise error', function(done) {
+      var err = new Error('err');
+      var promise = new Promise(function() {
+        throw err;
+      }).then(function(result) {
+        return result;
+      });
+      setTimeout(function() {
+        assert(stub.calledOnce);
+        assert(stub.calledWithExactly(err, promise));
+        done();
+      }, 50);
+    });
+    it('promise reject error', function(done) {
+      var err = new Error('err');
+      var promise = Promise.reject(err);
+      setTimeout(function() {
+        assert(stub.calledOnce);
+        assert(stub.calledWithExactly(err, promise));
         done();
       }, 50);
     });
