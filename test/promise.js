@@ -65,7 +65,7 @@ describe('Promise', function() {
       assert(done);
     });
   });
-  describe('Promise._onUnhandledRejection', function() {
+  describe('Promise._unhandledRejectionFn', function() {
     var stub, sandbox;
     beforeEach(function() {
       sandbox = sinon.sandbox.create();
