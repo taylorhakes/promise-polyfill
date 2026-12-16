@@ -3,6 +3,9 @@
  */
 function finallyConstructor(callback) {
   var constructor = this.constructor;
+  if (typeof callback !== 'function') {
+    return this.then(callback, callback);
+  }
   return this.then(
     function(value) {
       // @ts-ignore

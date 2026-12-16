@@ -209,6 +209,28 @@ describe('Promise', function() {
         .catch();
     });
 
+    it('should preserve the fulfilled value when no handler is supplied', function() {
+      return Promise.resolve(3)
+        .finally()
+        .then(function(value) {
+          assert.strictEqual(value, 3);
+        });
+    });
+
+    it('should preserve the rejection when the handler is not callable', function() {
+      var error = new Error('original reason');
+      return Promise.reject(error)
+        .finally(null)
+        .then(
+          function() {
+            assert.fail('Expected the promise to reject');
+          },
+          function(reason) {
+            assert.strictEqual(reason, error);
+          }
+        );
+    });
+
     it('should not affect the result', function(done) {
       Promise.resolve(3)
         .finally(function() {
