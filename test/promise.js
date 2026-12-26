@@ -539,6 +539,94 @@ describe('Promise', function() {
   });
 
   describe('Promise.allSettled', function() {
+    describe('with a custom resolve method', function() {
+      var SubClass;
+      beforeEach(function() {
+        SubClass = function(executor) {
+          Promise.call(this, executor);
+        };
+        SubClass.prototype = Object.create(Promise.prototype);
+        SubClass.prototype.constructor = SubClass;
+        SubClass.allSettled = Promise.allSettled;
+      });
+
+      it('reads resolve once and calls it on the subclass for each input', function() {
+        var reads = 0;
+        var seen = [];
+        var input = Promise.resolve(2);
+        Object.defineProperty(SubClass, 'resolve', {
+          get: function() {
+            reads++;
+            return function(value) {
+              assert.strictEqual(this, SubClass);
+              seen.push(value);
+              return value === input ? Promise.resolve(3) : Promise.reject(7);
+            };
+          }
+        });
+
+        var result = SubClass.allSettled([1, input]);
+        assert(result instanceof SubClass);
+        assert.strictEqual(reads, 1);
+        assert.deepEqual(seen, [1, input]);
+        return result.then(function(records) {
+          assert.deepEqual(records, [
+            { status: 'rejected', reason: 7 },
+            { status: 'fulfilled', value: 3 }
+          ]);
+        });
+      });
+
+      it('rejects a non-callable resolve even for empty input', function() {
+        SubClass.resolve = null;
+        return SubClass.allSettled([]).then(assert.fail, function(error) {
+          assert(error instanceof TypeError);
+        });
+      });
+
+      it('rejects the result if resolve throws', function() {
+        var error = new Error('resolve failed');
+        SubClass.resolve = function() {
+          throw error;
+        };
+        return SubClass.allSettled([1]).then(assert.fail, function(reason) {
+          assert.strictEqual(reason, error);
+        });
+      });
+
+      it('counts only the first callback from each thenable', function() {
+        SubClass.resolve = function(value) {
+          return {
+            then: function(fulfill, reject) {
+              fulfill(value + 1);
+              reject(value);
+            }
+          };
+        };
+        return SubClass.allSettled([1, 2]).then(function(records) {
+          assert.deepEqual(records, [
+            { status: 'fulfilled', value: 2 },
+            { status: 'fulfilled', value: 3 }
+          ]);
+        });
+      });
+
+      it('rejects if the last then throws after a synchronous callback', function() {
+        var error = new Error('then failed');
+        SubClass.resolve = function() {
+          return {
+            then: function(fulfill) {
+              fulfill(1);
+              throw error;
+            }
+          };
+        };
+        return SubClass.allSettled([1]).then(assert.fail, function(reason) {
+          assert.strictEqual(reason, error);
+        });
+      });
+    });
+
     it('throws on implicit undefined', function() {
       return Promise.allSettled().then(
         function() {
