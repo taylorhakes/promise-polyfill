@@ -29,6 +29,10 @@ function finallyConstructor(callback) {
 function allSettled(arr) {
   var P = this;
   return new P(function(resolve, reject) {
+    var promiseResolve = P.resolve;
+    if (typeof promiseResolve !== 'function') {
+      return reject(new TypeError('Promise.resolve is not a function'));
+    }
     if (!(arr && typeof arr.length !== 'undefined')) {
       return reject(
         new TypeError(
@@ -40,37 +44,36 @@ function allSettled(arr) {
       );
     }
     var args = Array.prototype.slice.call(arr);
-    if (args.length === 0) return resolve([]);
-    var remaining = args.length;
+    // A custom then can call a handler synchronously and still throw.
+    var remaining = args.length + 1;
 
-    function res(i, val) {
-      if (val && (typeof val === 'object' || typeof val === 'function')) {
-        var then = val.then;
-        if (typeof then === 'function') {
-          then.call(
-            val,
-            function(val) {
-              res(i, val);
-            },
-            function(e) {
-              args[i] = { status: 'rejected', reason: e };
-              if (--remaining === 0) {
-                resolve(args);
-              }
-            }
-          );
-          return;
+    function checkDone() {
+      if (--remaining === 0) resolve(args);
+    }
+
+    function resolveElement(i) {
+      var called = false;
+      function settle(record) {
+        if (called) return;
+        called = true;
+        args[i] = record;
+        checkDone();
+      }
+
+      promiseResolve.call(P, args[i]).then(
+        function(value) {
+          settle({ status: 'fulfilled', value: value });
+        },
+        function(reason) {
+          settle({ status: 'rejected', reason: reason });
         }
-      }
-      args[i] = { status: 'fulfilled', value: val };
-      if (--remaining === 0) {
-        resolve(args);
-      }
+      );
     }
 
     for (var i = 0; i < args.length; i++) {
-      res(i, args[i]);
+      resolveElement(i);
     }
+    checkDone();
   });
 }
 
